@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大麥發麥模擬 Barley Malting Simulation｜示意模型</title>
+<style>
+:root{--bg:#141a0c;--panel:#1f2a12;--panel2:#28371a;--ink:#f2f0dc;--muted:#c4c49a;--gold:#e8b93e;--gold2:#ffd970;--red:#b91c1c;--line:#4a5a2e;--good:#8fd16b}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC","PingFang TC",sans-serif;background:radial-gradient(1000px 500px at 15% -10%,#3d5220,transparent),var(--bg);color:var(--ink);line-height:1.55}
+.age-banner{position:sticky;top:0;z-index:20;background:var(--red);color:#fff;text-align:center;font-weight:800;letter-spacing:.06em;padding:.65rem .8rem;font-size:clamp(1rem,3.4vw,1.35rem);box-shadow:0 4px 18px rgba(0,0,0,.45)}
+header,main,footer{max-width:1120px;margin:auto;padding:1rem}
+h1{margin:.4rem 0 .2rem;font-size:clamp(1.7rem,5vw,2.7rem)}h1 .en{color:var(--gold2);font-size:.55em;display:block}
+.sub{color:var(--muted);max-width:74ch}.badge{display:inline-block;border:1px solid var(--gold);color:var(--gold2);border-radius:999px;padding:.08rem .6rem;font-size:.85rem;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr;gap:1rem}@media(min-width:880px){.grid{grid-template-columns:1fr 1.2fr}}
+.card{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:1rem;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+h2{margin:.1rem 0 .7rem;font-size:1.15rem;color:var(--gold2)}h3{color:var(--gold2);margin:1rem 0 .2rem}
+label{display:block;margin:.6rem 0 .15rem;font-weight:650}label output{float:right;color:var(--gold2);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--gold)}
+.btns{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.8rem}button{background:#2c3d18;color:var(--ink);border:1px solid var(--gold);border-radius:999px;padding:.45rem .95rem;cursor:pointer;font-weight:700}button:hover{background:var(--gold);color:#241a03}
+canvas{width:100%;height:auto;background:#10150a;border:1px solid var(--line);border-radius:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:.6rem}.stat{background:#10150a;border:1px solid var(--line);border-radius:12px;padding:.6rem}.stat b{display:block;font-size:1.22rem;color:var(--gold2)}.stat span{color:var(--muted);font-size:.85rem}
+table{width:100%;border-collapse:collapse;font-size:.93rem}th,td{padding:.42rem .35rem;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}
+.stagebar{display:flex;border-radius:10px;overflow:hidden;border:1px solid var(--line);margin:.5rem 0;font-size:.85rem;font-weight:700;text-align:center}
+.stagebar div{padding:.4rem .2rem;color:#141a0c;min-width:0;overflow:hidden;white-space:nowrap}
+footer{color:var(--muted);font-size:.9rem;border-top:1px solid var(--line)}details{margin-top:.8rem}summary{cursor:pointer;color:var(--gold2);font-weight:700}
+</style>
+</head>
+<body>
+<div class="age-banner" role="alert">⚠ 未滿十八歲禁止飲酒 ⚠<br><small>酒後不開車，安全有保障</small></div>
+<header>
+<span class="badge">示意模型 · 教育用途</span>
+<h1>大麥發麥模擬<span class="en">Barley Malting Simulation</span></h1>
+<p class="sub">浸泡（steeping）→ 發芽（germination）→ 烘燥（kilning）三階段動力學：水分吸收、α/β-澱粉酶與蛋白酶活化、修飾度（modification）、梅納反應呈色與泥煤酚吸附。所有參數皆為示意模型，非任何麥芽廠的製程數據。</p>
+</header>
+<main class="grid">
+<section class="card" aria-label="控制面板">
+<h2>🌾 製程參數</h2>
+<h3>浸泡 Steeping</h3>
+<label>浸泡時間 <output id="steepHOut"></output></label><input id="steepH" type="range" min="12" max="72" step="1" value="40">
+<label>浸泡水溫 <output id="steepTOut"></output></label><input id="steepT" type="range" min="8" max="24" step="0.5" value="15">
+<h3>發芽 Germination</h3>
+<label>發芽天數 <output id="germDOut"></output></label><input id="germD" type="range" min="2" max="8" step="0.25" value="5">
+<label>發芽溫度 <output id="germTOut"></output></label><input id="germT" type="range" min="10" max="26" step="0.5" value="17">
+<h3>烘燥 Kilning</h3>
+<label>烘燥時間 <output id="kilnHOut"></output></label><input id="kilnH" type="range" min="8" max="48" step="1" value="24">
+<label>烘燥峰值溫度 <output id="kilnTOut"></output></label><input id="kilnT" type="range" min="55" max="130" step="1" value="82">
+<label>泥煤煙燻強度 <output id="peatOut"></output></label><input id="peat" type="range" min="0" max="100" step="1" value="0">
+<div class="btns">
+<button data-preset="pale">淡色麥芽</button>
+<button data-preset="peated">泥煤麥芽</button>
+<button data-preset="amber">琥珀麥芽</button>
+<button data-preset="under">修飾不足（示範）</button>
+</div>
+<details><summary>動力學模型說明</summary>
+<p>浸泡：dM/dt=k<sub>s</sub>(T)(45−M)，水分趨近約 45%。發芽：修飾度與酵素以一階趨近動力學活化，速率乘上溫度因子（最適約 17°C 的高斯型）與水分因子；呼吸作用造成乾物質損失。烘燥：溫度線性升至峰值，水分指數乾燥至約 3–5%；酵素以 Arrhenius 型速率熱失活（β-澱粉酶較敏感）；梅納呈色速率 ∝ exp(−E<sub>a</sub>/RT)，並在中間水分最快；泥煤酚吸附為飽和型 dP/dt=k(P<sub>max</sub>−P)。以 dt=0.25 小時逐步積分。</p>
+</details>
+</section>
+<section>
+<div class="card">
+<h2>📈 全程曲線</h2>
+<div class="stagebar" id="stagebar"></div>
+<canvas id="chart" width="680" height="400" aria-label="發麥曲線圖"></canvas>
+<p class="sub" id="legend"></p>
+</div>
+<div class="card" style="margin-top:1rem">
+<h2>🧪 最終麥芽品質（示意）</h2>
+<div class="stats" id="stats"></div>
+<div style="overflow-x:auto;margin-top:.6rem"><table><thead><tr><th>階段結束時</th><th>水分 %</th><th>修飾度 %</th><th>α-澱粉酶</th><th>β-澱粉酶</th><th>色度 EBC</th><th>酚 ppm</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="sub" id="note"></p>
+</div>
+</section>
+</main>
+<footer>
+<p><strong>免責聲明：</strong>本頁為示意模型，僅供教育與資訊用途；酵素、色度、酚含量與品質分數均為簡化教學估計，不代表任何麥芽廠、品牌或產品，亦不構成生產建議。實際製麥須遵循所在地法規與專業檢驗。</p>
+<p><strong>未滿十八歲禁止飲酒。酒後不開車，安全有保障。</strong></p>
+</footer>
+<script>
+"use strict";
+/* ---------- malting kinetics (示意模型) ---------- */
+var R=8.314;
+function clamp(v,a,b){return Math.min(b,Math.max(a,v));}
+function arrhenius(Tc,Ea){ /* relative rate, =1 at 80C */
+  var T=Tc+273.15,Tref=353.15;
+  return Math.exp(-Ea/R*(1/T-1/Tref));
+}
+function tempFactorGerm(T){ return Math.exp(-Math.pow(T-17,2)/(2*6*6)); } /* optimum ~17C */
+function moistureFactor(M){ return clamp((M-30)/12,0,1); }
+function maillardRate(Tc,moisture){ /* EBC per hour,示意 */
+  var mf=Math.exp(-Math.pow(moisture-18,2)/(2*14*14)); /* fastest at intermediate moisture */
+  return 0.55*arrhenius(Tc,90000)*mf;
+}
+function phenolCapacity(peatIntensity){ return 65*(1-Math.exp(-peatIntensity/38)); } /* ppm saturation */
+function simulateMalting(p){
+  p=Object.assign({steepHours:40,steepTemp:15,germDays:5,germTemp:17,kilnHours:24,kilnTemp:82,peat:0},p||{});
+  var dt=0.25, t=0;
+  var st={t:0,stage:"steep",moisture:12,modification:2,alpha:2,beta:4,protease:3,color:1.5,phenol:0,loss:0,precursor:0.2};
+  var series=[Object.assign({},st)], stageEnds={};
+  function snapshot(stage){ stageEnds[stage]=Object.assign({},st); }
+  /* steeping */
+  var ks=0.055*Math.pow(1.7,(p.steepTemp-15)/10);
+  while(t<p.steepHours-1e-9){
+    st.moisture+=ks*(45-st.moisture)*dt;
+    if(st.moisture>34){ st.alpha+=(8-st.alpha)*0.01*dt; st.protease+=(10-st.protease)*0.012*dt; }
+    t+=dt; st.t=t; st.stage="steep"; series.push(Object.assign({},st));
+  }
+  snapshot("steep");
+  /* germination */
+  var germEnd=t+p.germDays*24, tf=tempFactorGerm(p.germTemp);
+  while(t<germEnd-1e-9){
+    var mf=moistureFactor(st.moisture);
+    var kMod=0.030*tf*mf;
+    st.modification+=(100-st.modification)*kMod*dt;
+    st.alpha+=(100-st.alpha)*0.026*tf*mf*dt;
+    st.beta+=(92-st.beta)*0.020*tf*mf*dt;
+    st.protease+=(95-st.protease)*0.024*tf*mf*dt;
+    st.precursor+=(1-st.precursor)*0.02*tf*mf*dt;
+    st.loss+=0.028*tf*mf*dt; /* respiration / rootlet dry-matter loss % */
+    st.moisture+= (43.5-st.moisture)*0.004*dt;
+    t+=dt; st.t=t; st.stage="germ"; series.push(Object.assign({},st));
+  }
+  snapshot("germ");
+  /* kilning: ramp 45C -> peak */
+  var kilnEnd=t+p.kilnHours, kilnStart=t, pCap=phenolCapacity(p.peat);
+  while(t<kilnEnd-1e-9){
+    var frac=(t-kilnStart)/Math.max(p.kilnHours,1e-9);
+    var T=45+(p.kilnTemp-45)*Math.min(1,frac*1.15);
+    var kDry=0.27*arrhenius(T,45000);
+    st.moisture+=(3.2-st.moisture)*Math.min(1,kDry*dt);
+    st.alpha*=Math.exp(-0.020*arrhenius(T,110000)*dt);
+    st.beta*=Math.exp(-0.055*arrhenius(T,100000)*dt);
+    st.protease*=Math.exp(-0.040*arrhenius(T,100000)*dt);
+    st.color+=maillardRate(T,st.moisture)*st.precursor*dt;
+    if(pCap>0) st.phenol+=(pCap-st.phenol)*0.16*dt*(st.moisture>8?1:0.45);
+    st.kilnTempNow=T;
+    t+=dt; st.t=t; st.stage="kiln"; series.push(Object.assign({},st));
+  }
+  snapshot("kiln");
+  var extract=clamp(58+0.26*st.modification+0.05*st.alpha-0.35*Math.max(0,st.color-12),40,86); /* % dry,示意 */
+  var friability=clamp(st.modification*0.98-4,0,99);
+  var score=qualityScore(st);
+  return {params:p,series:series,stageEnds:stageEnds,final:Object.assign({},st),
+    extract:extract,friability:friability,qualityScore:score,
+    totalHours:t,diastaticPower:clamp(0.62*st.beta+0.38*st.alpha,0,100)};
+}
+function qualityScore(st){
+  function near(v,lo,hi,scale){ if(v>=lo&&v<=hi)return 100; var d=v<lo?lo-v:v-hi; return clamp(100-d*scale,0,100); }
+  return Math.round(0.34*near(st.modification,86,97,4)+0.24*near(st.moisture,3.4,5.2,26)
+    +0.22*near(st.alpha,35,100,1.6)+0.20*near(st.beta,22,100,2.2));
+}
+function styleName(final){
+  if(final.phenol>=8) return "泥煤麥芽（Peated）";
+  if(final.color>=28) return "深色／琥珀麥芽";
+  if(final.color>=9) return "金黃麥芽";
+  return "淡色麥芽（Pale）";
+}
+/* ---------- UI ---------- */
+var $=function(id){return document.getElementById(id);};
+var IDS=["steepH","steepT","germD","germT","kilnH","kilnT","peat"];
+function readParams(){return{steepHours:+$("steepH").value,steepTemp:+$("steepT").value,germDays:+$("germD").value,
+  germTemp:+$("germT").value,kilnHours:+$("kilnH").value,kilnTemp:+$("kilnT").value,peat:+$("peat").value};}
+function draw(sim){
+  var cv=$("chart"),ctx=null;try{ctx=cv&&cv.getContext&&cv.getContext("2d");}catch(e){ctx=null;}
+  if(!ctx)return;
+  var W=cv.width,H=cv.height,padL=44,padR=14,padT=16,padB=34,pw=W-padL-padR,ph=H-padT-padB;
+  var tMax=sim.totalHours;
+  ctx.clearRect(0,0,W,H);ctx.font="12px system-ui";
+  var bounds=[sim.params.steepHours,sim.params.steepHours+sim.params.germDays*24,tMax];
+  var cols=["rgba(90,160,220,.13)","rgba(140,210,90,.13)","rgba(240,150,50,.15)"];
+  var starts=[0,bounds[0],bounds[1]];
+  for(var s=0;s<3;s++){ctx.fillStyle=cols[s];ctx.fillRect(padL+pw*starts[s]/tMax,padT,pw*(bounds[s]-starts[s])/tMax,ph);}
+  ctx.strokeStyle="#4a5a2e";ctx.fillStyle="#c4c49a";ctx.textAlign="right";
+  for(var g=0;g<=100;g+=25){var y=padT+ph*(1-g/100);ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(padL+pw,y);ctx.stroke();ctx.fillText(g,padL-6,y+4);}
+  ctx.textAlign="center";
+  for(var d=0;d<=tMax;d+=24){ctx.fillText((d/24)+"天",padL+pw*d/tMax,H-12);}
+  function line(key,color,scale){ctx.beginPath();sim.series.forEach(function(pt,i){
+    var x=padL+pw*pt.t/tMax,y=padT+ph*(1-clamp(pt[key]*(scale||1),0,100)/100);
+    i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.strokeStyle=color;ctx.lineWidth=2.4;ctx.stroke();ctx.lineWidth=1;}
+  line("moisture","#5aa0dc");line("modification","#8fd16b");line("alpha","#ffd970");line("beta","#f0a832");
+  line("color","#c96b3a",2);line("phenol","#d98fd0",1.4);
+}
+function run(){
+  var p=readParams();
+  $("steepHOut").textContent=p.steepHours+" 小時";$("steepTOut").textContent=p.steepTemp+" °C";
+  $("germDOut").textContent=p.germDays+" 天";$("germTOut").textContent=p.germTemp+" °C";
+  $("kilnHOut").textContent=p.kilnHours+" 小時";$("kilnTOut").textContent=p.kilnTemp+" °C";
+  $("peatOut").textContent=p.peat+" / 100";
+  var sim=simulateMalting(p),f=sim.final;
+  var total=p.steepHours+p.germDays*24+p.kilnHours;
+  $("stagebar").innerHTML=
+    '<div style="background:#5aa0dc;width:'+(p.steepHours/total*100)+'%">浸泡</div>'+
+    '<div style="background:#8fd16b;width:'+(p.germDays*24/total*100)+'%">發芽</div>'+
+    '<div style="background:#f09632;width:'+(p.kilnHours/total*100)+'%">烘燥</div>';
+  $("legend").innerHTML='<span style="color:#5aa0dc">— 水分%</span>　<span style="color:#8fd16b">— 修飾度%</span>　<span style="color:#ffd970">— α-澱粉酶</span>　<span style="color:#f0a832">— β-澱粉酶</span>　<span style="color:#c96b3a">— 色度 EBC×2</span>　<span style="color:#d98fd0">— 酚 ppm×1.4</span>（示意模型）';
+  $("stats").innerHTML=
+    '<div class="stat"><b>'+styleName(f)+'</b><span>風格判定</span></div>'+
+    '<div class="stat"><b>'+sim.qualityScore+' / 100</b><span>品質分數（示意）</span></div>'+
+    '<div class="stat"><b>'+f.moisture.toFixed(1)+'%</b><span>最終水分</span></div>'+
+    '<div class="stat"><b>'+f.modification.toFixed(1)+'%</b><span>修飾度</span></div>'+
+    '<div class="stat"><b>'+f.color.toFixed(1)+' EBC</b><span>色度</span></div>'+
+    '<div class="stat"><b>'+f.phenol.toFixed(1)+' ppm</b><span>泥煤酚</span></div>'+
+    '<div class="stat"><b>'+sim.extract.toFixed(1)+'%</b><span>萃取率（乾基示意）</span></div>'+
+    '<div class="stat"><b>'+sim.diastaticPower.toFixed(0)+'</b><span>糖化力指數</span></div>'+
+    '<div class="stat"><b>'+f.loss.toFixed(1)+'%</b><span>呼吸／根芽損失</span></div>';
+  var names={steep:"浸泡結束",germ:"發芽結束",kiln:"烘燥結束"};
+  $("rows").innerHTML=["steep","germ","kiln"].map(function(k){var s=sim.stageEnds[k];
+    return '<tr><td>'+names[k]+'</td><td>'+s.moisture.toFixed(1)+'</td><td>'+s.modification.toFixed(1)+'</td><td>'+s.alpha.toFixed(0)+'</td><td>'+s.beta.toFixed(0)+'</td><td>'+s.color.toFixed(1)+'</td><td>'+s.phenol.toFixed(1)+'</td></tr>';}).join("");
+  var hints=[];
+  if(f.modification<82)hints.push("修飾不足：延長發芽或提高發芽溫度／浸泡水分。");
+  if(f.moisture>5.5)hints.push("最終水分偏高：延長烘燥或提高峰值溫度。");
+  if(f.beta<18)hints.push("β-澱粉酶大量失活：烘燥溫度偏高，糖化力受損。");
+  if(f.phenol>=8)hints.push("酚含量達泥煤麥芽水準（示意）。");
+  if(!hints.length)hints.push("參數落在典型淡色／均衡麥芽區間（示意模型）。");
+  $("note").textContent=hints.join(" ");
+  draw(sim);
+  window.__app.lastSim=sim;
+}
+IDS.forEach(function(id){$(id).addEventListener("input",run);});
+var PRESETS={pale:{steepH:40,steepT:15,germD:5,germT:17,kilnH:24,kilnT:82,peat:0},
+ peated:{steepH:42,steepT:14,germD:5,germT:16.5,kilnH:30,kilnT:78,peat:72},
+ amber:{steepH:38,steepT:15,germD:4.5,germT:17,kilnH:28,kilnT:112,peat:0},
+ under:{steepH:20,steepT:11,germD:2.5,germT:12,kilnH:18,kilnT:80,peat:0}};
+Array.prototype.forEach.call(document.querySelectorAll("[data-preset]"),function(btn){
+  btn.addEventListener("click",function(){var pr=PRESETS[btn.dataset.preset];
+    IDS.forEach(function(id){$(id).value=pr[id];});run();});
+});
+window.__app={simulateMalting:simulateMalting,arrhenius:arrhenius,tempFactorGerm:tempFactorGerm,
+  maillardRate:maillardRate,phenolCapacity:phenolCapacity,qualityScore:qualityScore,styleName:styleName,run:run,lastSim:null};
+run();
+</script>
+</body>
+</html>
